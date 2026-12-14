@@ -73,6 +73,7 @@
 	"notice_saved": "Сохранено",
 	"notice_converted": "Конвертация завершена!",
 	"notice_converted_to": "Добавлено в «{name}»",
+	"notice_words_added": "Добавлено слов: {count}",
 	"error_ocr": "Ошибка OCR: ",
 	"notice_placeholder_draw": "Используйте кнопку карандаша (вверху справа) для рисования",
 	"notice_open_md_first": "Сначала откройте файл Markdown",

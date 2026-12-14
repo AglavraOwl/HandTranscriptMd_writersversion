@@ -73,6 +73,7 @@
 	"notice_saved": "已保存",
 	"notice_converted": "转换完成！",
 	"notice_converted_to": "已添加到“{name}”",
+	"notice_words_added": "新增字数：{count}",
 	"error_ocr": "OCR错误：",
 	"notice_placeholder_draw": "使用右上角的铅笔按钮进行绘图",
 	"notice_open_md_first": "请先打开一个Markdown文件",

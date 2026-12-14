@@ -101,11 +101,29 @@ export function preserveFocusAcrossModify(plugin: HandwritingPlugin, srcPath: st
 
 // Notifica di fine conversione. Con l'opzione "resta sulla nota corrente" attiva
 // dice anche in quale nota è finito il testo, dato che l'utente non ci è stato portato.
-export function noticeConverted(plugin: HandwritingPlugin, srcPath: string): void {
-	if (!plugin.settings.stayOnCurrentNote) { new Notice(t('notice_converted')); return; }
-	const file = plugin.app.vault.getAbstractFileByPath(srcPath);
-	const name = file instanceof TFile ? file.basename : srcPath;
-	new Notice(t('notice_converted_to').replace('{name}', name));
+// Conta le parole del testo convertito, ignorando i simboli markdown (#, -, **, ecc.).
+// I caratteri CJK non sono separati da spazi, quindi ciascuno conta come una parola.
+export function countWords(text: string): number {
+	const matches = text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? [];
+	let count = 0;
+	for (const m of matches) {
+		const cjk = m.match(/[぀-ヿ㐀-鿿]/g);
+		count += cjk ? cjk.length : 1;
+	}
+	return count;
+}
+
+const CONVERTED_NOTICE_MS = 10000;
+
+export function noticeConverted(plugin: HandwritingPlugin, srcPath: string, markdown: string): void {
+	const words = t('notice_words_added').replace('{count}', String(countWords(markdown)));
+	let message = t('notice_converted');
+	if (plugin.settings.stayOnCurrentNote) {
+		const file = plugin.app.vault.getAbstractFileByPath(srcPath);
+		const name = file instanceof TFile ? file.basename : srcPath;
+		message = t('notice_converted_to').replace('{name}', name);
+	}
+	new Notice(`${message}\n${words}`, CONVERTED_NOTICE_MS);
 }
 
 // Applica una sostituzione sul file .md.
@@ -527,7 +545,7 @@ export class DrawingEditorView extends ItemView {
 			overlay.remove();
 			this.canvas.destroy(); this.canvas = null;
 			this.leaf.detach();
-			noticeConverted(this.plugin, this.sourcePath);
+			noticeConverted(this.plugin, this.sourcePath, markdown);
 		} catch (e: unknown) {
 			// Errore: sostituisce lo spinner con messaggio + OK
 			overlay.empty();
@@ -686,7 +704,7 @@ export class DrawingModal extends Modal {
 			overlay.remove();
 			this.canvas.destroy(); this.canvas = null;
 			this.close();
-			noticeConverted(this.plugin, this.sourcePath);
+			noticeConverted(this.plugin, this.sourcePath, markdown);
 		} catch (e: unknown) {
 			// Errore: sostituisce lo spinner con messaggio + OK
 			overlay.empty();

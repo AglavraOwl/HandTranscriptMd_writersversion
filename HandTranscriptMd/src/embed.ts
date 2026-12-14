@@ -405,7 +405,7 @@ async function doConvertWiki(
 	const markdown = await runOcrPipeline(svgContent, plugin, sourcePath);
 	await archiveSvgFile(svgPath, plugin);
 	await replaceWikiEmbedWithMarkdown(svgPath, markdown, sourcePath, plugin);
-	noticeConverted(plugin, sourcePath);
+	noticeConverted(plugin, sourcePath, markdown);
 }
 
 /* =============================================
@@ -422,7 +422,7 @@ async function doConvert(
 		const markdown = await runOcrPipeline(svgContent, plugin, ctx.sourcePath);
 		await archiveSvgFile(data.svg, plugin);
 		await replaceEmbedWithMarkdown(ctx, data, markdown, plugin);
-		noticeConverted(plugin, ctx.sourcePath);
+		noticeConverted(plugin, ctx.sourcePath, markdown);
 	} catch (e: unknown) {
 		new Notice(t('error_ocr') + (e instanceof Error ? e.message : String(e)));
 	}

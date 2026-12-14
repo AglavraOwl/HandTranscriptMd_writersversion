@@ -73,6 +73,7 @@
 	"notice_saved": "保存しました",
 	"notice_converted": "変換が完了しました！",
 	"notice_converted_to": "「{name}」に追加しました",
+	"notice_words_added": "追加された単語数：{count}",
 	"error_ocr": "OCRエラー: ",
 	"notice_placeholder_draw": "右上の鉛筆ボタンを使って描画してください",
 	"notice_open_md_first": "先にMarkdownファイルを開いてください",

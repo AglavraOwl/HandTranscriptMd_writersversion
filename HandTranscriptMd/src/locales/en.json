@@ -93,6 +93,7 @@
 	"notice_saved": "Saved",
 	"notice_converted": "Conversion complete!",
 	"notice_converted_to": "Added to “{name}”",
+	"notice_words_added": "Words added: {count}",
 	"error_ocr": "OCR error: ",
 	"notice_placeholder_draw": "Use the pencil button (top right) to draw",
 	"notice_open_md_first": "Open a markdown file first"

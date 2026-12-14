@@ -73,6 +73,7 @@
 	"notice_saved": "Sauvegardé",
 	"notice_converted": "Conversion terminée !",
 	"notice_converted_to": "Ajouté à « {name} »",
+	"notice_words_added": "Mots ajoutés : {count}",
 	"error_ocr": "Erreur OCR : ",
 	"notice_placeholder_draw": "Utilisez le bouton crayon (en haut à droite) pour dessiner",
 	"notice_open_md_first": "Ouvrez d'abord un fichier Markdown",
