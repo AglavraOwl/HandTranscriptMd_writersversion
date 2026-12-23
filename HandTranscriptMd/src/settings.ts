@@ -14,6 +14,12 @@ export type BgMode = 'light' | 'dark' | 'auto';
 // Provider OCR: quale servizio usare per il riconoscimento
 export type OcrProvider = 'gemini' | 'openrouter';
 
+// Quanto "ragiona" il modello OpenRouter ('default' = non inviare nulla, decide il modello)
+export type ReasoningEffort = 'default' | 'low' | 'medium' | 'high';
+
+// Sotto questa soglia la trascrizione verrebbe quasi sempre troncata
+const MIN_MAX_TOKENS = 500;
+
 export interface HandwritingSettings {
 	svgFolder: string;            // cartella dove salvare i file SVG
 	organizeByNote: boolean;      // se true, rispecchia il percorso della nota come sottocartella sotto svgFolder
@@ -26,6 +32,8 @@ export interface HandwritingSettings {
 	geminiApiKey: string;         // chiave API Google Gemini per l'OCR
 	openrouterApiKey: string;     // chiave API OpenRouter per l'OCR
 	openrouterModel: string;      // id del modello OpenRouter selezionato (es. 'google/gemini-2.5-flash')
+	openrouterMaxTokens: number;  // lunghezza massima della risposta (max_tokens), ragionamento incluso
+	openrouterReasoningEffort: ReasoningEffort;
 	useCustomWordlist: boolean;   // usa handwriting-words.md (cascading dalla nota alla radice) come suggerimento OCR
 	removeHyphenBreaks: boolean;  // unisce le parole spezzate a fine riga ("дотро- нулась" → "дотронулась")
 	stayOnCurrentNote: boolean;   // a conversione finita non porta il focus sulla nota convertita: mostra solo una notifica
@@ -107,6 +115,8 @@ export const DEFAULT_SETTINGS: HandwritingSettings = {
 	geminiApiKey: '',
 	openrouterApiKey: '',
 	openrouterModel: '',
+	openrouterMaxTokens: 8000,    // limita il costo che OpenRouter riserva prima della richiesta
+	openrouterReasoningEffort: 'low',
 	useCustomWordlist: true,
 	removeHyphenBreaks: false,    // default: testo OCR invariato
 	stayOnCurrentNote: false,     // default: comportamento attuale (focus sulla nota convertita)
@@ -343,6 +353,35 @@ export class HandwritingSettingTab extends PluginSettingTab {
 						btn.setDisabled(false);
 					}
 				})(); }));
+
+		// --- Lunghezza massima risposta (OpenRouter) ---
+		new Setting(containerEl)
+			.setName(t('openrouter_max_tokens_name'))
+			.setDesc(t('openrouter_max_tokens_desc'))
+			.addText(text => text
+				.setValue(String(this.plugin.settings.openrouterMaxTokens))
+				.onChange(async (value) => {
+					const n = Number(value);
+					if (Number.isInteger(n) && n >= MIN_MAX_TOKENS) {
+						this.plugin.settings.openrouterMaxTokens = n;
+						await this.plugin.saveSettings();
+					}
+				}));
+
+		// --- Impegno di ragionamento (OpenRouter) ---
+		new Setting(containerEl)
+			.setName(t('openrouter_effort_name'))
+			.setDesc(t('openrouter_effort_desc'))
+			.addDropdown(drop => drop
+				.addOption('default', t('openrouter_effort_default'))
+				.addOption('low', t('openrouter_effort_low'))
+				.addOption('medium', t('openrouter_effort_medium'))
+				.addOption('high', t('openrouter_effort_high'))
+				.setValue(this.plugin.settings.openrouterReasoningEffort)
+				.onChange(async (value) => {
+					this.plugin.settings.openrouterReasoningEffort = value as ReasoningEffort;
+					await this.plugin.saveSettings();
+				}));
 
 		// --- Lingue OCR ---
 		new Setting(containerEl)

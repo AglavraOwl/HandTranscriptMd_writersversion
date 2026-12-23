@@ -9,7 +9,7 @@
 
 import { requestUrl } from 'obsidian';
 import { t } from './i18n';
-import type { HandwritingSettings } from './settings';
+import type { HandwritingSettings, ReasoningEffort } from './settings';
 
 // Modello Gemini da usare per il riconoscimento visivo
 const GEMINI_MODEL = 'gemini-3.1-flash-lite';
@@ -122,6 +122,7 @@ class GeminiRecognizer implements IRecognizer {
 interface OpenRouterResponse {
 	choices?: Array<{
 		message?: { content?: string };
+		finish_reason?: string;
 	}>;
 	error?: { message?: string };
 }
@@ -130,7 +131,9 @@ class OpenRouterRecognizer implements IRecognizer {
 	constructor(
 		private apiKey: string,
 		private model: string,
-		private languages: string[]
+		private languages: string[],
+		private maxTokens: number,
+		private reasoningEffort: ReasoningEffort
 	) {}
 
 	async recognize(imageBase64: string, continuousMode = false, wordlist: string[] = []): Promise<string> {
@@ -144,6 +147,9 @@ class OpenRouterRecognizer implements IRecognizer {
 			throw: false,
 			body: JSON.stringify({
 				model: this.model,
+				// Senza max_tokens OpenRouter riserva un costo molto più alto (errore 402)
+				max_tokens: this.maxTokens,
+				...(this.reasoningEffort === 'default' ? {} : { reasoning: { effort: this.reasoningEffort } }),
 				messages: [{
 					role: 'user',
 					content: [
@@ -162,6 +168,8 @@ class OpenRouterRecognizer implements IRecognizer {
 		}
 
 		const json = resp.json as OpenRouterResponse;
+		// Risposta troncata: meglio un errore (il disegno resta) che inserire testo incompleto
+		if (json?.choices?.[0]?.finish_reason === 'length') throw new Error(t('error_openrouter_truncated'));
 		const text = json?.choices?.[0]?.message?.content ?? '';
 		return text.trim();
 	}
@@ -176,7 +184,7 @@ export function getRecognizer(settings: HandwritingSettings): IRecognizer {
 	if (settings.ocrProvider === 'openrouter') {
 		if (!settings.openrouterApiKey.trim()) throw new Error(t('error_openrouter_key_missing'));
 		if (!settings.openrouterModel.trim()) throw new Error(t('error_openrouter_model_missing'));
-		return new OpenRouterRecognizer(settings.openrouterApiKey, settings.openrouterModel, settings.ocrLanguages);
+		return new OpenRouterRecognizer(settings.openrouterApiKey, settings.openrouterModel, settings.ocrLanguages, settings.openrouterMaxTokens, settings.openrouterReasoningEffort);
 	}
 	if (!settings.geminiApiKey.trim()) throw new Error(t('error_gemini_key_missing'));
 	return new GeminiRecognizer(settings.geminiApiKey, settings.ocrLanguages);
